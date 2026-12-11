@@ -2,6 +2,7 @@
 
 #include "server.hpp"
 #include "fastqueue.hpp"
+#include "orderbook.hpp"
 #include <algorithm>
 #include <charconv>
 #include <cstdlib>
@@ -239,9 +240,10 @@ bool parse_order(std::string_view sv, Order& order)
         if (p != end)
                 return false;
 
-        order.is_buy = b;
+        order.side = b ? Side::Buy : Side::Sell;
         order.price = price;
-        order.quantity = qty;
+        order.initial_qty = qty;
+        order.remaining_qty = qty;
 
         return true;
 }

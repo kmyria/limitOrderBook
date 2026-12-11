@@ -39,11 +39,13 @@ void producer(Queue& queue, std::vector<uint64_t>& t0, std::atomic<bool>& go, si
         std::uniform_int_distribution<uint32_t> qty(1, 100);
 
         for (size_t seq = 0; seq < total; ++seq) {
+                auto quantity = qty(rng);
                 Order order {
                     .id = seq,
-                    .is_buy = side(rng) == 0,
                     .price = cents(rng),
-                    .quantity = qty(rng),
+                    .initial_qty = quantity,
+                    .remaining_qty = quantity,
+                    .side = (side(rng) == 0) ? Side::Buy : Side::Sell,
                 };
                 t0[seq] = now_ns();
                 queue.push(order);
@@ -62,9 +64,9 @@ void consumer(Queue& queue, std::vector<uint64_t>& t1, std::atomic<bool>& go, si
         size_t processed = 0;
         while (processed < total) {
                 Order order = queue.pop();
-                if (order.quantity == 0)
+                if (order.remaining_qty == 0)
                         break;
-                book.add_order(order.is_buy, order.price, order.quantity);
+                book.add_order(order);
                 t1[order.id] = now_ns();
                 ++processed;
         }
@@ -86,11 +88,13 @@ void paced_producer(Queue& queue, std::vector<uint64_t>& t0, std::atomic<bool>& 
         for (size_t seq = 0; seq < total; ++seq) {
                 while (done.load(std::memory_order_acquire) < seq) {
                 }
+                auto quantity = qty(rng);
                 Order order {
                     .id = seq,
-                    .is_buy = side(rng) == 0,
                     .price = cents(rng),
-                    .quantity = qty(rng),
+                    .initial_qty = quantity,
+                    .remaining_qty = quantity,
+                    .side = (side(rng) == 0) ? Side::Buy : Side::Sell,
                 };
                 t0[seq] = now_ns();
                 queue.push(order);
@@ -109,9 +113,9 @@ void paced_consumer(Queue& queue, std::vector<uint64_t>& t1, std::atomic<bool>& 
         size_t processed = 0;
         while (processed < total) {
                 Order order = queue.pop();
-                if (order.quantity == 0)
+                if (order.remaining_qty== 0)
                         break;
-                book.add_order(order.is_buy, order.price, order.quantity);
+                book.add_order(order);
                 t1[order.id] = now_ns();
                 ++processed;
                 done.store(processed, std::memory_order_release);

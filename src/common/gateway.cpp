@@ -30,7 +30,7 @@ struct state {
         int epollfd;
         std::vector<struct epoll_event> events;
         FastQueue<Order, QUEUE_MASK, L1_CACHE_LINE> fastQueue;
-        std::unique_ptr<OrderBook<>> book;
+        std::unique_ptr<OrderBook<false>> book;
         std::stop_source ss;
 
         state(size_t size)
@@ -38,7 +38,7 @@ struct state {
             , epollfd(-1)
             , events(size)
             , fastQueue(FastQueue<Order, QUEUE_MASK, L1_CACHE_LINE>())
-            , book(std::make_unique<OrderBook<>>())
+            , book(std::make_unique<OrderBook<false>>())
         {
         }
         void request_shutdown() { ss.request_stop(); }
@@ -96,7 +96,8 @@ void matching_engine_worker(std::stop_token st, struct state& gate)
                 Order order = gate.fastQueue.pop();
                 if (gate.fastQueue.isQueueStopped())
                         break;
-                gate.book->add_order(order.is_buy, order.price, order.quantity);
-                gate.book->status();
+
+                gate.book->add_order(order);
+                // gate.book->status();
         }
 }
