@@ -1,8 +1,8 @@
 // server.cpp
 
-#include "server.hpp"
-#include "fastqueue.hpp"
-#include "orderbook.hpp"
+#include "server/server.hpp"
+#include "common/fastqueue.hpp"
+#include "common/orderbook.hpp"
 #include <algorithm>
 #include <charconv>
 #include <cstdlib>

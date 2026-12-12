@@ -1,7 +1,7 @@
 // benchmark.cpp
 
-#include "fastqueue.hpp"
-#include "orderbook.hpp"
+#include "common/fastqueue.hpp"
+#include "common/orderbook.hpp"
 
 #include <algorithm>
 #include <atomic>

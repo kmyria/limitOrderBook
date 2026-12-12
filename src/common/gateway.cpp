@@ -1,8 +1,9 @@
 // gateway.cpp
 
-#include "orderbook.hpp"
-#include "fastqueue.hpp"
-#include "server.hpp"
+#include "common/orderbook.hpp"
+#include "common/fastqueue.hpp"
+#include "server/server.hpp"
+
 #include <chrono>
 #include <csignal>
 #include <cstddef>
@@ -30,7 +31,7 @@ struct state {
         int epollfd;
         std::vector<struct epoll_event> events;
         FastQueue<Order, QUEUE_MASK, L1_CACHE_LINE> fastQueue;
-        std::unique_ptr<OrderBook<false>> book;
+        std::unique_ptr<OrderBook<true>> book;
         std::stop_source ss;
 
         state(size_t size)
@@ -38,7 +39,7 @@ struct state {
             , epollfd(-1)
             , events(size)
             , fastQueue(FastQueue<Order, QUEUE_MASK, L1_CACHE_LINE>())
-            , book(std::make_unique<OrderBook<false>>())
+            , book(std::make_unique<OrderBook<true>>())
         {
         }
         void request_shutdown() { ss.request_stop(); }

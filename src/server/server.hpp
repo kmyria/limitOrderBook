@@ -1,8 +1,8 @@
 // server.hpp
 #pragma once
 
-#include "fastqueue.hpp"
-#include "orderbook.hpp"
+#include "common/fastqueue.hpp"
+#include "common/orderbook.hpp"
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <memory>
