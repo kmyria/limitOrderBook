@@ -1,5 +1,11 @@
 BasedOnStyle: WebKit
-IndentWidth: 8
 ColumnLimit: 100
+
+IndentWidth: 8
+AccessModifierOffset: -4
+IndentAccessModifiers: false
+
 BreakConstructorInitializers: BeforeComma
 ConstructorInitializerAllOnOneLineOrOnePerLine: true
+
+BreakTemplateDeclarations: Yes
