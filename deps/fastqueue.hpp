@@ -59,6 +59,7 @@ SOFTWARE.
 
 
 #pragma once
+#pragma GCC system_header
 
 #include <iostream>
 #include <cstdint>

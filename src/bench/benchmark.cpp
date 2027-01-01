@@ -1,6 +1,6 @@
 // benchmark.cpp
 
-#include "common/fastqueue.hpp"
+#include "fastqueue.hpp"
 #include "common/orderbook.hpp"
 
 #include <algorithm>
@@ -40,12 +40,17 @@ void producer(Queue& queue, std::vector<uint64_t>& t0, std::atomic<bool>& go, si
 
         for (size_t seq = 0; seq < total; ++seq) {
                 auto quantity = qty(rng);
-                Order order {
-                    .id = seq,
-                    .price = cents(rng),
-                    .initial_qty = quantity,
-                    .remaining_qty = quantity,
-                    .side = (side(rng) == 0) ? Side::Buy : Side::Sell,
+                Order order = Order {
+                    seq,
+                    0, 
+                    cents(rng),
+                    quantity,
+                    quantity,
+                    nullptr,
+                    nullptr,
+                    nullptr,
+                    (side(rng) == 0) ? Side::Buy : Side::Sell,
+                    OrderType::Limit,
                 };
                 t0[seq] = now_ns();
                 queue.push(order);
@@ -55,19 +60,20 @@ void producer(Queue& queue, std::vector<uint64_t>& t0, std::atomic<bool>& go, si
 
 template <typename Queue>
 void consumer(Queue& queue, std::vector<uint64_t>& t1, std::atomic<bool>& go, size_t total,
-    std::atomic<size_t>& done)
+    std::atomic<size_t>& done, std::vector<Order>& order_pool)
 {
         while (!go.load(std::memory_order_acquire)) {
         }
 
         OrderBook<false> book;
         size_t processed = 0;
+        
         while (processed < total) {
-                Order order = queue.pop();
-                if (order.remaining_qty == 0)
+                order_pool[processed] = queue.pop();
+                if (order_pool[processed].remaining_qty == 0)
                         break;
-                book.add_order(order);
-                t1[order.id] = now_ns();
+                book.add_order(order_pool[processed]);
+                t1[order_pool[processed].id] = now_ns();
                 ++processed;
         }
         done.store(processed, std::memory_order_release);
@@ -89,12 +95,17 @@ void paced_producer(Queue& queue, std::vector<uint64_t>& t0, std::atomic<bool>& 
                 while (done.load(std::memory_order_acquire) < seq) {
                 }
                 auto quantity = qty(rng);
-                Order order {
-                    .id = seq,
-                    .price = cents(rng),
-                    .initial_qty = quantity,
-                    .remaining_qty = quantity,
-                    .side = (side(rng) == 0) ? Side::Buy : Side::Sell,
+                Order order = Order {
+                    seq,
+                    0, 
+                    cents(rng),
+                    quantity,
+                    quantity,
+                    nullptr,
+                    nullptr,
+                    nullptr,
+                    (side(rng) == 0) ? Side::Buy : Side::Sell,
+                    OrderType::Limit,
                 };
                 t0[seq] = now_ns();
                 queue.push(order);
@@ -104,19 +115,20 @@ void paced_producer(Queue& queue, std::vector<uint64_t>& t0, std::atomic<bool>& 
 
 template <typename Queue>
 void paced_consumer(Queue& queue, std::vector<uint64_t>& t1, std::atomic<bool>& go, size_t total,
-    std::atomic<size_t>& done)
+    std::atomic<size_t>& done, std::vector<Order>& order_pool)
 {
         while (!go.load(std::memory_order_acquire)) {
         }
 
         OrderBook<false> book;
         size_t processed = 0;
+
         while (processed < total) {
-                Order order = queue.pop();
-                if (order.remaining_qty== 0)
+                order_pool[processed] = queue.pop();
+                if (order_pool[processed].remaining_qty== 0)
                         break;
-                book.add_order(order);
-                t1[order.id] = now_ns();
+                book.add_order(order_pool[processed]);
+                t1[order_pool[processed].id] = now_ns();
                 ++processed;
                 done.store(processed, std::memory_order_release);
         }
@@ -183,11 +195,12 @@ RunResult run_flood(size_t total)
         FastQueue<Order, Mask, L1_CACHE_LINE> queue;
         std::vector<uint64_t> t0(total, 0);
         std::vector<uint64_t> t1(total, 0);
+        std::vector<Order> order_pool(total);
         std::atomic<bool> go { false };
         std::atomic<size_t> done { 0 };
 
         std::thread p([&] { producer(queue, t0, go, total); });
-        std::thread c([&] { consumer(queue, t1, go, total, done); });
+        std::thread c([&] { consumer(queue, t1, go, total, done, order_pool); });
 
         uint64_t start = now_ns();
         go.store(true, std::memory_order_release);
@@ -220,11 +233,12 @@ RunResult run_paced(size_t total)
         OrderQueue queue;
         std::vector<uint64_t> t0(total, 0);
         std::vector<uint64_t> t1(total, 0);
+        std::vector<Order> order_pool(total);
         std::atomic<bool> go { false };
         std::atomic<size_t> done { 0 };
 
         std::thread p([&] { paced_producer(queue, t0, go, done, total); });
-        std::thread c([&] { paced_consumer(queue, t1, go, total, done); });
+        std::thread c([&] { paced_consumer(queue, t1, go, total, done, order_pool); });
 
         uint64_t start = now_ns();
         go.store(true, std::memory_order_release);

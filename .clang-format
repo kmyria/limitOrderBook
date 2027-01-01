@@ -2,10 +2,26 @@ BasedOnStyle: WebKit
 ColumnLimit: 100
 
 IndentWidth: 8
-AccessModifierOffset: -4
+AccessModifierOffset: -8
+BracedInitializerIndentWidth: 8
 IndentAccessModifiers: false
 
 BreakConstructorInitializers: BeforeComma
 ConstructorInitializerAllOnOneLineOrOnePerLine: true
+Cpp11BracedListStyle: true
 
 BreakTemplateDeclarations: Yes
+
+BinPackParameters: false
+BinPackArguments: false
+
+AllowAllParametersOfDeclarationOnNextLine: false
+AllowAllArgumentsOnNextLine: false
+
+AlignAfterOpenBracket: Align
+AlignConsecutiveDeclarations:
+  Enabled: true
+  AcrossEmptyLines: false
+  AcrossComments: false
+  AlignCompound: false
+  PadOperators: true

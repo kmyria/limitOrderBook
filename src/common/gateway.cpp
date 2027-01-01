@@ -1,7 +1,7 @@
 // gateway.cpp
 
-#include "common/orderbook.hpp"
-#include "common/fastqueue.hpp"
+#include "orderbook.hpp"
+#include "fastqueue.hpp"
 #include "server/server.hpp"
 
 #include <chrono>
