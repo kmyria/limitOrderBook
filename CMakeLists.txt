@@ -29,6 +29,7 @@ endif()
 # Core library
 add_library(mttg_core INTERFACE)
 target_include_directories(mttg_core INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(mttg_core SYSTEM INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/deps)
 target_link_libraries(mttg_core INTERFACE mttg_options)
 
 # Executables
@@ -47,6 +48,7 @@ add_executable(benchmark
     src/bench/benchmark.cpp
 )
 target_link_libraries(benchmark PRIVATE mttg_core)
+
 
 # Testing hook
 include(CTest)
